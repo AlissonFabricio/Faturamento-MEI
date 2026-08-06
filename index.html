@@ -2,7 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7A1F4B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Faturamento MEI">
 <title>Lançar Faturamento</title>
 <style>
   :root{--plum:#7A1F4B;--rose:#C2185B;--pink:#F8BBD0;--blush:#FCE4EC;--ink:#3E2723;--ok:#2e7d32;--bad:#c62828;
@@ -193,6 +197,14 @@ $("form").addEventListener("submit",async e=>{
     $("btn").disabled=false;$("btn").textContent="Lançar faturamento";
   }
 });
+
+// Cache offline: abre instantâneo e funciona sem sinal.
+// (só intercepta este site; o envio pro Google passa direto pela rede)
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+}
 </script>
 </body>
 </html>
