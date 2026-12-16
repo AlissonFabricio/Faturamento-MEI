@@ -2,7 +2,7 @@
    Objetivo: abrir instantaneamente e funcionar offline.
    Estratégia: stale-while-revalidate — responde do cache na hora (rápido)
    e, em 2º plano, baixa a versão nova e guarda pro próximo abrir. */
-const CACHE = "faturamento-v1";
+const CACHE = "faturamento-v2";
 const ASSETS = ["./", "./index.html"];
 
 self.addEventListener("install", e => {
