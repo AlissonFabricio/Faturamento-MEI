@@ -10,11 +10,17 @@
 <title>Lançar Faturamento</title>
 <style>
   :root{--plum:#7A1F4B;--rose:#C2185B;--pink:#F8BBD0;--blush:#FCE4EC;--ink:#3E2723;--ok:#2e7d32;--bad:#c62828;
-        --blue:#1565C0;--blue2:#0D47A1;--bluelt:#BBDEFB;}
+        --blue:#1565C0;--blue2:#0D47A1;--bluelt:#BBDEFB;--topo:var(--plum);
+        color-scheme:light;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   *{box-sizing:border-box;}
+  /* respeita o entalhe e a barra de status do iPhone (app aberto pela tela de início) */
   body{margin:0;font-family:"Century Gothic","Segoe UI",system-ui,sans-serif;color:var(--ink);
-       background:linear-gradient(135deg,#fde7f0,#fff,#fce4ec);min-height:100vh;padding:20px 12px;transition:background .3s;}
-  body.alisson{background:linear-gradient(135deg,#e3f0fd,#fff,#e8f1fc);}
+       background:linear-gradient(135deg,#fde7f0,#fff,#fce4ec);min-height:100vh;min-height:100dvh;transition:background .3s;
+       padding:calc(20px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+               calc(28px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));}
+  body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--topo);z-index:20;}
+  body.alisson{--topo:var(--blue2);background:linear-gradient(135deg,#e3f0fd,#fff,#e8f1fc);}
+  button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
   .wrap{max-width:460px;margin:0 auto;}
   .card{background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(122,31,75,.13);overflow:hidden;margin-bottom:18px;}
   header{background:linear-gradient(135deg,var(--plum),var(--rose));color:#fff;padding:24px;text-align:center;transition:background .3s;}
@@ -22,9 +28,20 @@
   header h1{margin:0;font-size:1.4rem;}
   header p{margin:6px 0 0;opacity:.9;font-style:italic;font-size:.9rem;}
   form{padding:22px;}
-  label{display:block;font-weight:bold;color:var(--plum);margin:14px 0 6px;font-size:.92rem;}
+  label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:bold;color:var(--plum);margin:14px 0 6px;font-size:.92rem;}
   body.alisson label{color:var(--blue2);}
-  input,textarea{width:100%;font:inherit;padding:14px;border:1.6px solid var(--pink);border-radius:13px;color:var(--ink);background:#fffafc;}
+  label .dica{font-weight:normal;font-size:.8rem;color:#8d6e63;}
+  label .dica.alerta{color:var(--bad);font-weight:bold;}
+  /* 16px nos campos: menos que isso o iPhone dá zoom ao tocar */
+  input,textarea{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;margin:0;
+       font:inherit;font-size:16px;line-height:1.25;padding:14px;border:1.6px solid var(--pink);border-radius:13px;
+       color:var(--ink);background:#fffafc;box-shadow:none;}
+  form>input{min-height:52px;}
+  /* data: no iPhone o valor vem centralizado e com altura própria; aqui fica igual aos outros campos */
+  input[type="date"]{text-align:left;}
+  input[type="date"]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.25em;}
+  input[type="date"]::-webkit-datetime-edit{padding:0;}
+  input[type="date"]::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer;}
   body.alisson input,body.alisson textarea{border-color:var(--bluelt);background:#fafdff;}
   input:focus,textarea:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 3px rgba(194,24,91,.15);}
   body.alisson input:focus,body.alisson textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(21,101,192,.15);}
@@ -43,28 +60,40 @@
   body.alisson .btn{background:linear-gradient(135deg,var(--blue),var(--blue2));}
   .btn:active{transform:scale(.98);}
   .btn[disabled]{opacity:.6;}
-  .toast{margin:0 22px 18px;padding:14px;border-radius:12px;font-weight:bold;text-align:center;display:none;}
-  .t-ok{background:#e6f4ea;color:var(--ok);display:block;}
-  .t-bad{background:#fdecea;color:var(--bad);display:block;}
+  /* aviso fixo embaixo da tela: aparece mesmo com a página rolada até o botão */
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));
+         width:min(436px,calc(100% - 24px));z-index:30;padding:15px 14px;border-radius:14px;font-weight:bold;
+         text-align:center;display:none;box-shadow:0 8px 24px rgba(0,0,0,.16);}
+  .t-ok{background:#e6f4ea;color:var(--ok);border:1.6px solid #a5d6a7;display:block;}
+  .t-bad{background:#fdecea;color:var(--bad);border:1.6px solid #ef9a9a;display:block;}
   h2{margin:0;background:var(--pink);color:var(--plum);padding:11px 22px;font-size:.95rem;transition:.3s;}
   body.alisson h2{background:var(--bluelt);color:var(--blue2);}
   ul{list-style:none;margin:0;padding:8px 22px 18px;}
-  li{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f3d4e1;font-size:.92rem;}
+  li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #f3d4e1;font-size:.92rem;}
   li:last-child{border:none;}
-  li .v{font-weight:bold;color:var(--rose);}
+  li .i{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.3;}
+  li .d{font-size:.78rem;color:#8d6e63;}
+  li .ds{overflow-wrap:anywhere;}
+  li .v{font-weight:bold;color:var(--rose);white-space:nowrap;padding-top:1px;}
   body.alisson li .v{color:var(--blue);}
   .links{padding:0 22px 20px;text-align:center;}
   .links a{color:var(--rose);font-weight:bold;text-decoration:none;}
   body.alisson .links a{color:var(--blue);}
-  .small{font-size:.78rem;color:#9a6;}
+  .small{font-size:.85rem;color:#8d6e63;}
+  body.alisson li{border-bottom-color:#d6e6f7;}
+  body.alisson .sug button{border-bottom-color:#d6e6f7;}
   /* Serviço: campo com sugestões + serviços escolhidos com preço editável */
   .tags{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
   .tags:empty{display:none;}
-  .tag{display:flex;align-items:center;gap:6px;background:var(--blush);border:1.6px solid var(--pink);border-radius:13px;padding:6px 4px 6px 12px;}
-  .tag .n{flex:1;font-weight:bold;color:var(--plum);font-size:.92rem;line-height:1.2;}
+  /* nome e preço na mesma linha; em tela estreita o preço desce pra linha de baixo em vez de espremer o nome */
+  .tag{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;background:var(--blush);border:1.6px solid var(--pink);border-radius:13px;padding:6px 4px 6px 12px;}
+  .tag .n{flex:1 1 8.5em;min-width:0;font-weight:bold;color:var(--plum);font-size:.92rem;line-height:1.2;overflow-wrap:break-word;padding:4px 0;}
+  .tag .pc{display:flex;align-items:center;gap:6px;margin-left:auto;}
   .tag .rs{font-size:.8rem;color:var(--plum);}
-  .tag .tp{width:86px;padding:9px 8px;text-align:right;font-weight:bold;background:#fff;}
-  .tag .x{border:none;background:none;font-size:1.4rem;color:var(--plum);cursor:pointer;padding:4px 10px;line-height:1;}
+  .tag .tp{flex:0 0 86px;width:86px;height:40px;padding:8px;text-align:right;font-weight:bold;background:#fff;}
+  .tag .x{flex:0 0 40px;width:40px;height:40px;border:none;background:none;font-size:1.4rem;color:var(--plum);cursor:pointer;
+          padding:0;line-height:1;border-radius:10px;font-family:system-ui,sans-serif;}
+  .tag .x:active{background:rgba(122,31,75,.1);}
   body.alisson .tag{background:#e8f1fc;border-color:var(--bluelt);}
   body.alisson .tag .n,body.alisson .tag .rs,body.alisson .tag .x{color:var(--blue2);}
   .sug{display:none;margin-top:6px;border:1.6px solid var(--pink);border-radius:13px;overflow:hidden;background:#fff;}
@@ -73,8 +102,10 @@
   .sug button{display:flex;justify-content:space-between;gap:10px;width:100%;border:none;border-bottom:1px solid #f6dbe6;
               background:#fff;font:inherit;font-size:.95rem;padding:13px 14px;text-align:left;cursor:pointer;color:var(--ink);}
   .sug button:last-child{border-bottom:none;}
-  .sug button:hover,.sug button:focus-visible{background:var(--blush);outline:none;}
-  body.alisson .sug button:hover,body.alisson .sug button:focus-visible{background:#e8f1fc;}
+  .sug button:hover,.sug button:focus-visible,.sug button:active{background:var(--blush);outline:none;}
+  body.alisson .sug button:hover,body.alisson .sug button:focus-visible,body.alisson .sug button:active{background:#e8f1fc;}
+  .seg-btn:focus-visible,.btn:focus-visible,.tag .x:focus-visible{outline:3px solid rgba(194,24,91,.35);outline-offset:2px;}
+  body.alisson .seg-btn:focus-visible,body.alisson .btn:focus-visible,body.alisson .tag .x:focus-visible{outline-color:rgba(21,101,192,.35);}
   .sug .p{color:var(--rose);font-weight:bold;white-space:nowrap;}
   body.alisson .sug .p{color:var(--blue);}
   .sug .novo{color:var(--plum);font-weight:bold;}
@@ -88,16 +119,15 @@
       <h1>Lançar Faturamento</h1>
       <p id="subtitulo">Manicure &amp; Pedicure — Adriana</p>
     </header>
-    <div class="toast" id="toast"></div>
     <form id="form">
       <label>Empresa</label>
       <div class="seg" id="seg">
         <button type="button" class="seg-btn" data-emp="adriana"><span class="em">💅 Adriana</span><span class="at">Manicure</span></button>
         <button type="button" class="seg-btn" data-emp="alisson"><span class="em">💻 Alisson</span><span class="at">Digitação</span></button>
       </div>
-      <label for="data">Data</label>
+      <label for="data">Data <span class="dica" id="dataDica"></span></label>
       <input type="date" id="data" required>
-      <label for="servico">Serviço</label>
+      <label for="servico" id="lblServico">Serviço</label>
       <div class="tags" id="tags"></div>
       <input type="text" id="servico" autocomplete="off" enterkeyhint="done" placeholder="escreva o começo: ban, esm, man...">
       <div class="sug" id="sug"></div>
@@ -114,6 +144,7 @@
   </div>
 
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // Link único do Web App (não precisa configurar em nenhum aparelho)
@@ -171,7 +202,8 @@ function renderTags(){
     const x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";
     x.setAttribute("aria-label","Tirar "+s.nome);
     x.addEventListener("click",()=>{escolhidos.splice(i,1);renderTags();somar();if(!escolhidos.length)$("valor").value="";});
-    d.append(n,rs,p,x);box.appendChild(d);
+    const pc=document.createElement("span");pc.className="pc";pc.append(rs,p,x);
+    d.append(n,pc);box.appendChild(d);
     s._input=p;
   });
   $("servico").placeholder=escolhidos.length?"+ outro serviço (opcional)":"escreva o começo: ban, esm, man...";
@@ -233,9 +265,34 @@ function hojeLocal(){
 }
 $("data").value=hojeLocal();
 
+// ao lado de "Data": hoje / ontem / dia da semana, e aviso se a data estiver no futuro
+const DIAS=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+function dicaData(){
+  const v=$("data").value,el=$("dataDica");
+  if(!v){el.textContent="escolha a data";el.className="dica alerta";return;}
+  const [y,m,d]=v.split("-").map(Number),alvo=new Date(y,m-1,d);
+  const h=new Date(),hoje=new Date(h.getFullYear(),h.getMonth(),h.getDate());
+  const dif=Math.round((alvo-hoje)/864e5),dia=DIAS[alvo.getDay()];
+  el.textContent=dif===0?"hoje, "+dia:dif===-1?"ontem, "+dia:dif>0?dia+", no futuro":dia;
+  el.className="dica"+(dif>0?" alerta":"");
+}
+$("data").addEventListener("input",dicaData);
+$("data").addEventListener("change",dicaData);
+dicaData();
+
+// app deixado aberto de um dia pro outro: se a data não foi mexida, passa pra hoje ao voltar
+let hojeCarregado=hojeLocal();
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible")return;
+  const agora=hojeLocal();
+  if(agora!==hojeCarregado){ if($("data").value===hojeCarregado)$("data").value=agora; hojeCarregado=agora; }
+  dicaData();
+});
+
 function aplicarEmpresa(){
   const cfg=EMPRESAS[empresaAtual];
   document.body.classList.toggle("alisson",empresaAtual==="alisson");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content",empresaAtual==="alisson"?"#0D47A1":"#7A1F4B");
   $("subtitulo").textContent=cfg.subtitulo;
   // botões do seletor
   document.querySelectorAll(".seg-btn").forEach(b=>{
@@ -261,6 +318,7 @@ function parseBR(s){
   const n=parseFloat(s);return isNaN(n)?0:n;
 }
 
+$("toast").addEventListener("click",()=>$("toast").className="toast"); // tocar no aviso fecha
 function mostrar(msg,tipo){
   const t=$("toast");t.textContent=msg;t.className="toast "+(tipo==="ok"?"t-ok":"t-bad");
   clearTimeout(window._tt);window._tt=setTimeout(()=>t.className="toast",4000);
@@ -270,15 +328,27 @@ function renderLista(){
   const arr=JSON.parse(localStorage.getItem(K_LAST)||"[]").filter(e=>(e.emp||"adriana")===empresaAtual);
   const ul=$("lista");
   if(!arr.length){ul.innerHTML='<li class="small" style="border:none;justify-content:center;">Nenhum lançamento ainda.</li>';return;}
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   ul.innerHTML=arr.slice(0,8).map(e=>{
     const d=e.data.split("-").reverse().join("/");
-    return `<li><span>${d}${e.desc?' — '+e.desc:''}</span><span class="v">${brl(e.valor)}</span></li>`;
+    return `<li><span class="i"><span class="d">${d}</span><span class="ds">${e.desc?esc(e.desc):"sem descrição"}</span></span>`+
+           `<span class="v">${brl(e.valor)}</span></li>`;
   }).join("");
 }
 
 const campoSvc=$("servico");
 campoSvc.addEventListener("input",renderSug);
-campoSvc.addEventListener("focus",renderSug);
+// no celular o teclado cobre a metade de baixo: sobe "Serviço" pro topo pra lista de sugestões aparecer
+const toque=matchMedia("(pointer:coarse)").matches;
+campoSvc.addEventListener("focus",()=>{
+  renderSug();
+  if(!toque)return;
+  setTimeout(()=>{
+    const faixa=parseFloat(getComputedStyle(document.body,"::before").height)||0;
+    const y=$("lblServico").getBoundingClientRect().top+window.scrollY-faixa-10;
+    if(Math.abs(y-window.scrollY)>8)window.scrollTo(0,Math.max(0,y));
+  },300);
+});
 campoSvc.addEventListener("blur",()=>setTimeout(esconderSug,150));
 campoSvc.addEventListener("keydown",e=>{
   if(e.key==="Enter"){e.preventDefault();const b=$("sug").querySelector("button");if(b&&campoSvc.value.trim())b.click();}
@@ -289,6 +359,7 @@ aplicarEmpresa();
 
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur(); // fecha o teclado pra ver o aviso
   const valor=parseBR($("valor").value);
   const data=$("data").value;
   const solto=campoSvc.value.trim();   // escreveu mas não escolheu da lista: vai como está
