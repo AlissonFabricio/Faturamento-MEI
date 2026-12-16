@@ -57,16 +57,28 @@
   .links a{color:var(--rose);font-weight:bold;text-decoration:none;}
   body.alisson .links a{color:var(--blue);}
   .small{font-size:.78rem;color:#9a6;}
-  /* Botões de serviço */
-  .chips{display:flex;flex-wrap:wrap;gap:8px;}
-  .chip{cursor:pointer;border:1.6px solid var(--pink);background:#fff;color:var(--ink);font:inherit;font-size:.88rem;
-        border-radius:999px;padding:9px 13px;line-height:1.1;transition:.12s;}
-  .chip.on{background:var(--rose);border-color:var(--rose);color:#fff;font-weight:bold;}
-  body.alisson .chip{border-color:var(--bluelt);}
-  body.alisson .chip.on{background:var(--blue);border-color:var(--blue);}
-  .previa{margin-top:10px;font-size:.85rem;color:#8a6a75;min-height:1.1em;}
-  .previa b{color:var(--plum);}
-  body.alisson .previa b{color:var(--blue2);}
+  /* Serviço: campo com sugestões + serviços escolhidos com preço editável */
+  .tags{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+  .tags:empty{display:none;}
+  .tag{display:flex;align-items:center;gap:6px;background:var(--blush);border:1.6px solid var(--pink);border-radius:13px;padding:6px 4px 6px 12px;}
+  .tag .n{flex:1;font-weight:bold;color:var(--plum);font-size:.92rem;line-height:1.2;}
+  .tag .rs{font-size:.8rem;color:var(--plum);}
+  .tag .tp{width:86px;padding:9px 8px;text-align:right;font-weight:bold;background:#fff;}
+  .tag .x{border:none;background:none;font-size:1.4rem;color:var(--plum);cursor:pointer;padding:4px 10px;line-height:1;}
+  body.alisson .tag{background:#e8f1fc;border-color:var(--bluelt);}
+  body.alisson .tag .n,body.alisson .tag .rs,body.alisson .tag .x{color:var(--blue2);}
+  .sug{display:none;margin-top:6px;border:1.6px solid var(--pink);border-radius:13px;overflow:hidden;background:#fff;}
+  .sug.show{display:block;}
+  body.alisson .sug{border-color:var(--bluelt);}
+  .sug button{display:flex;justify-content:space-between;gap:10px;width:100%;border:none;border-bottom:1px solid #f6dbe6;
+              background:#fff;font:inherit;font-size:.95rem;padding:13px 14px;text-align:left;cursor:pointer;color:var(--ink);}
+  .sug button:last-child{border-bottom:none;}
+  .sug button:hover,.sug button:focus-visible{background:var(--blush);outline:none;}
+  body.alisson .sug button:hover,body.alisson .sug button:focus-visible{background:#e8f1fc;}
+  .sug .p{color:var(--rose);font-weight:bold;white-space:nowrap;}
+  body.alisson .sug .p{color:var(--blue);}
+  .sug .novo{color:var(--plum);font-weight:bold;}
+  body.alisson .sug .novo{color:var(--blue2);}
 </style>
 </head>
 <body>
@@ -85,13 +97,12 @@
       </div>
       <label for="data">Data</label>
       <input type="date" id="data" required>
+      <label for="servico">Serviço</label>
+      <div class="tags" id="tags"></div>
+      <input type="text" id="servico" autocomplete="off" enterkeyhint="done" placeholder="escreva o começo: ban, esm, man...">
+      <div class="sug" id="sug"></div>
       <label for="valor">Valor recebido (R$)</label>
       <input type="text" id="valor" inputmode="decimal" placeholder="0,00" required>
-      <label>Serviço (toque para marcar, pode marcar mais de um)</label>
-      <div class="chips" id="chips"></div>
-      <label for="desc">Outro serviço ou observação (opcional)</label>
-      <input type="text" id="desc" placeholder="só se não estiver nos botões">
-      <div class="previa" id="previa"></div>
       <button class="btn" id="btn" type="submit">Lançar faturamento</button>
     </form>
   </div>
@@ -122,37 +133,86 @@ const EMPRESAS={
   }
 };
 
-// Serviços tirados dos lançamentos da planilha (mais usados primeiro)
-const SERVICOS=[
-  "Esmaltação de gel","Manutenção de alongamento","Banho de gel","Mão normal",
-  "Banho de gel e pé","Esmaltação de gel e pé","Pé normal","Manutenção de alongamento e pé",
-  "Blindagem","Colocação de alongamento","Mão e pé","Conserto de unha"
+// Serviços tirados dos lançamentos da planilha (mais usados primeiro) e o preço mais comum de cada um.
+// Preço 0 = ainda não se sabe; o primeiro valor digitado fica guardado.
+const SERVICOS_BASE=[
+  ["Esmaltação de gel",120],["Manutenção de alongamento",210],["Banho de gel",180],["Mão normal",40],
+  ["Banho de gel e pé",230],["Esmaltação de gel e pé",170],["Pé normal",50],["Manutenção de alongamento e pé",280],
+  ["Blindagem",120],["Colocação de alongamento",0],["Mão e pé",0],["Conserto de unha",0]
 ];
-const marcados=new Set();
+const K_SVC="mei_servicos_v1";   // serviços novos e preços aprendidos neste aparelho {nome:preço}
+let escolhidos=[];                // [{nome,preco}] do lançamento atual
 
-function montarDescricao(){
-  const lista=SERVICOS.filter(s=>marcados.has(s));
-  let txt=lista.length<=1?lista.join(""):lista.slice(0,-1).join(", ")+" + "+lista[lista.length-1];
-  const extra=$("desc").value.trim();
-  if(extra)txt=txt?txt+" + "+extra:extra;
-  return txt;
+function catalogo(){
+  const m=new Map(SERVICOS_BASE);
+  const extra=JSON.parse(localStorage.getItem(K_SVC)||"{}");
+  for(const [n,p] of Object.entries(extra)){ if(!m.get(n)) m.set(n,p); }
+  return m;
 }
-function atualizarPrevia(){
-  const t=montarDescricao();
-  $("previa").innerHTML=t?"Vai para a planilha como <b></b>":"";
-  if(t)$("previa").querySelector("b").textContent=t;
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+const fmt=v=>v?v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
+
+function somar(){
+  if(!escolhidos.length)return;
+  const t=escolhidos.reduce((a,s)=>a+(s.preco||0),0);
+  $("valor").value=fmt(t);
 }
-function renderChips(){
-  $("chips").innerHTML="";
-  SERVICOS.forEach(s=>{
-    const b=document.createElement("button");
-    b.type="button";b.className="chip"+(marcados.has(s)?" on":"");b.textContent=s;
-    b.addEventListener("click",()=>{
-      marcados.has(s)?marcados.delete(s):marcados.add(s);
-      b.classList.toggle("on",marcados.has(s));atualizarPrevia();
-    });
-    $("chips").appendChild(b);
+
+function renderTags(){
+  const box=$("tags");box.innerHTML="";
+  escolhidos.forEach((s,i)=>{
+    const d=document.createElement("div");d.className="tag";
+    const n=document.createElement("span");n.className="n";n.textContent=s.nome;
+    const rs=document.createElement("span");rs.className="rs";rs.textContent="R$";
+    const p=document.createElement("input");p.className="tp";p.inputMode="decimal";p.placeholder="0,00";
+    p.value=fmt(s.preco);p.setAttribute("aria-label","Preço de "+s.nome);
+    p.addEventListener("input",()=>{s.preco=parseBR(p.value);somar();});
+    p.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();p.blur();}});
+    const x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";
+    x.setAttribute("aria-label","Tirar "+s.nome);
+    x.addEventListener("click",()=>{escolhidos.splice(i,1);renderTags();somar();if(!escolhidos.length)$("valor").value="";});
+    d.append(n,rs,p,x);box.appendChild(d);
+    s._input=p;
   });
+  $("servico").placeholder=escolhidos.length?"+ outro serviço (opcional)":"escreva o começo: ban, esm, man...";
+}
+
+function escolher(nome,preco){
+  escolhidos.push({nome,preco:preco||0});
+  $("servico").value="";
+  esconderSug();renderTags();somar();
+  const ult=escolhidos[escolhidos.length-1];
+  if(!ult.preco)ult._input.focus(); else $("servico").blur();
+}
+
+function esconderSug(){$("sug").classList.remove("show");}
+function renderSug(){
+  const box=$("sug"),txt=$("servico").value.trim(),q=norm(txt),cat=catalogo();
+  const ja=new Set(escolhidos.map(s=>s.nome));
+  let lista=[...cat.keys()].filter(n=>!ja.has(n));
+  if(q)lista=lista.filter(n=>norm(n).includes(q));
+  lista=lista.slice(0,q?6:5);
+  box.innerHTML="";
+  lista.forEach(n=>{
+    const b=document.createElement("button");b.type="button";
+    const a=document.createElement("span");a.textContent=n;
+    const p=document.createElement("span");p.className="p";p.textContent=cat.get(n)?"R$ "+fmt(cat.get(n)):"";
+    b.append(a,p);b.addEventListener("click",()=>escolher(n,cat.get(n)));box.appendChild(b);
+  });
+  if(q&&!lista.length&&![...cat.keys()].some(n=>norm(n)===q)){
+    const nome=txt.charAt(0).toUpperCase()+txt.slice(1);
+    const b=document.createElement("button");b.type="button";
+    const a=document.createElement("span");a.className="novo";a.textContent="+ Adicionar \""+nome+"\" como serviço novo";
+    b.append(a);b.addEventListener("click",()=>escolher(nome,0));box.appendChild(b);
+  }
+  box.classList.toggle("show",box.children.length>0);
+}
+
+// guarda o preço de serviço novo (ou que ainda não tinha preço) para as próximas vezes
+function aprenderPrecos(){
+  const cat=catalogo(),extra=JSON.parse(localStorage.getItem(K_SVC)||"{}");
+  escolhidos.forEach(s=>{ if(s.preco>0 && !cat.get(s.nome)) extra[s.nome]=s.preco; });
+  localStorage.setItem(K_SVC,JSON.stringify(extra));
 }
 
 const K_LAST="mei_ultimos";
@@ -216,15 +276,23 @@ function renderLista(){
   }).join("");
 }
 
-renderChips();
-$("desc").addEventListener("input",atualizarPrevia);
+const campoSvc=$("servico");
+campoSvc.addEventListener("input",renderSug);
+campoSvc.addEventListener("focus",renderSug);
+campoSvc.addEventListener("blur",()=>setTimeout(esconderSug,150));
+campoSvc.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();const b=$("sug").querySelector("button");if(b&&campoSvc.value.trim())b.click();}
+  if(e.key==="Escape")esconderSug();
+});
+$("sug").addEventListener("mousedown",e=>e.preventDefault()); // não perde o foco ao tocar na sugestão
 aplicarEmpresa();
 
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
   const valor=parseBR($("valor").value);
   const data=$("data").value;
-  const desc=montarDescricao();
+  const solto=campoSvc.value.trim();   // escreveu mas não escolheu da lista: vai como está
+  const desc=[...escolhidos.map(s=>s.nome),...(solto?[solto]:[])].join(" + ");
   if(valor<=0){mostrar("Digite um valor válido.","bad");return;}
   $("btn").disabled=true;$("btn").textContent="Enviando...";
   try{
@@ -237,8 +305,9 @@ $("form").addEventListener("submit",async e=>{
     localStorage.setItem(K_LAST,JSON.stringify(arr.slice(0,40)));
     renderLista();
     mostrar("Lançado! "+brl(valor)+" em "+data.split("-").reverse().join("/"),"ok");
-    $("valor").value="";$("desc").value="";
-    marcados.clear();renderChips();atualizarPrevia();
+    aprenderPrecos();
+    $("valor").value="";campoSvc.value="";
+    escolhidos=[];renderTags();esconderSug();
   }catch(err){
     mostrar("Falha ao enviar. Verifique a internet e o link configurado.","bad");
   }finally{
